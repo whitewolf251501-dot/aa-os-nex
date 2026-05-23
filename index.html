@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NEX — Velmora Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Share+Tech+Mono:wght@400&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --void:#000005;--deep:#04040f;--abyss:#080818;--panel:#0a0a1e;
+  --surface:#0d0d25;--edge:#12123a;
+  --aether:#6a4cff;--aether-dim:#3d2db5;--aether-glow:#8b6fff;
+  --plasma:#00e5ff;--plasma-dim:#0099cc;
+  --myth:#ff4dc4;--myth-dim:#aa2080;
+  --gold:#f5c542;--ember:#ff6b35;--green:#00ff9d;
+  --text-prime:#e8e4ff;--text-sec:#8a85cc;--text-dim:#443f7a;
+  --border:rgba(106,76,255,0.2);--border-b:rgba(106,76,255,0.5);
+  --scan:rgba(0,229,255,0.03);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--void);color:var(--text-prime);font-family:'Rajdhani',sans-serif;cursor:crosshair;}
+
+/* SCANLINES */
+body::before{content:'';position:fixed;inset:0;z-index:9999;background:repeating-linear-gradient(0deg,transparent,transparent 2px,var(--scan) 2px,var(--scan) 4px);pointer-events:none;animation:scanPulse 8s ease-in-out infinite;}
+body::after{content:'';position:fixed;inset:0;z-index:9998;background:radial-gradient(ellipse 120% 80% at 50% 50%,transparent 40%,rgba(0,0,5,0.8) 100%);pointer-events:none;}
+@keyframes scanPulse{0%,100%{opacity:0.4}50%{opacity:0.7}}
+
+/* LAYOUT */
+#app{display:grid;grid-template-rows:52px 1fr;grid-template-columns:200px 1fr 240px;width:100vw;height:100vh;}
+
+/* TOPBAR */
+#topbar{grid-column:1/-1;grid-row:1;display:flex;align-items:center;padding:0 16px;background:linear-gradient(90deg,var(--void),var(--deep),var(--void));border-bottom:1px solid var(--border);position:relative;overflow:hidden;gap:12px;z-index:100;}
+#topbar::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--aether),var(--plasma),var(--myth),var(--aether),transparent);background-size:200%;animation:topFlow 4s linear infinite;}
+@keyframes topFlow{0%{background-position:200% center}100%{background-position:-200% center}}
+
+.logo-wrap{display:flex;align-items:center;gap:8px;}
+.logo-sigil{width:28px;height:28px;flex-shrink:0;}
+.logo-text{font-family:'Cinzel',serif;font-size:16px;font-weight:900;letter-spacing:.2em;background:linear-gradient(135deg,var(--aether-glow),var(--plasma));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.logo-sub{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim);letter-spacing:.3em;align-self:flex-end;margin-bottom:2px;}
+
+.top-divider{width:1px;height:24px;background:linear-gradient(180deg,transparent,var(--border-b),transparent);margin:0 6px;}
+
+.sys-status{display:flex;align-items:center;gap:6px;font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--plasma);}
+.pulse-dot{width:5px;height:5px;border-radius:50%;background:var(--plasma);box-shadow:0 0 6px var(--plasma);animation:pDot 2s ease-in-out infinite;}
+@keyframes pDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.6)}}
+
+.topbar-center{flex:1;display:flex;justify-content:center;gap:4px;}
+.nav-pill{font-family:'Rajdhani',sans-serif;font-size:10px;font-weight:600;letter-spacing:.2em;color:var(--text-dim);padding:4px 12px;border:1px solid transparent;cursor:pointer;transition:all .3s;text-transform:uppercase;position:relative;background:transparent;}
+.nav-pill:hover,.nav-pill.active{color:var(--aether-glow);border-color:var(--border-b);background:rgba(106,76,255,.08);}
+.nav-pill.active::after{content:'';position:absolute;bottom:-1px;left:20%;right:20%;height:1px;background:var(--aether-glow);box-shadow:0 0 8px var(--aether-glow);}
+
+.topbar-right{display:flex;align-items:center;gap:10px;margin-left:auto;}
+.nex-badge{display:flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid var(--border-b);background:rgba(106,76,255,.05);font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--aether-glow);}
+.nex-avatar{width:20px;height:20px;border-radius:50%;background:conic-gradient(var(--aether),var(--plasma),var(--myth),var(--aether));display:flex;align-items:center;justify-content:center;font-size:7px;font-weight:900;color:white;font-family:'Cinzel',serif;box-shadow:0 0 10px var(--aether);animation:avSpin 6s linear infinite;}
+@keyframes avSpin{0%{box-shadow:0 0 10px var(--aether)}33%{box-shadow:0 0 10px var(--plasma)}66%{box-shadow:0 0 10px var(--myth)}100%{box-shadow:0 0 10px var(--aether)}}
+
+#clock{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-sec);}
+
+/* SIDEBAR LEFT */
+#sidebar-left{grid-column:1;grid-row:2;background:linear-gradient(180deg,var(--deep),var(--void));border-right:1px solid var(--border);padding:12px 0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--aether-dim) transparent;}
+.sidebar-label{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--text-dim);letter-spacing:.2em;padding:8px 14px 4px;text-transform:uppercase;}
+
+.layer-item{display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;transition:all .2s;border-left:2px solid transparent;position:relative;}
+.layer-item:hover{background:rgba(106,76,255,.06);border-left-color:var(--aether-dim);}
+.layer-item.active{background:rgba(106,76,255,.1);border-left-color:var(--aether-glow);}
+.layer-item.active::after{content:'';position:absolute;right:0;top:25%;bottom:25%;width:1px;background:var(--aether-glow);box-shadow:0 0 6px var(--aether-glow);}
+
+.layer-icon{width:28px;height:28px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-family:'Cinzel',serif;font-size:10px;font-weight:900;flex-shrink:0;border:1px solid;}
+.layer-info{flex:1;min-width:0;}
+.layer-name{font-family:'Cinzel',serif;font-size:10px;font-weight:700;letter-spacing:.1em;line-height:1;}
+.layer-role{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--text-dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.layer-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+
+/* Layer colors */
+.l-nex .layer-icon{background:rgba(106,76,255,.1);border-color:rgba(106,76,255,.3);color:var(--aether-glow);}
+.l-nex .layer-dot{background:var(--aether-glow);box-shadow:0 0 6px var(--aether-glow);}
+.l-yuvi .layer-icon{background:rgba(0,229,255,.08);border-color:rgba(0,229,255,.25);color:var(--plasma);}
+.l-yuvi .layer-dot{background:var(--plasma);box-shadow:0 0 6px var(--plasma);}
+.l-agni .layer-icon{background:rgba(255,107,53,.08);border-color:rgba(255,107,53,.25);color:var(--ember);}
+.l-agni .layer-dot{background:var(--ember);box-shadow:0 0 6px var(--ember);}
+.l-bhumi .layer-icon{background:rgba(0,255,157,.08);border-color:rgba(0,255,157,.25);color:var(--green);}
+.l-bhumi .layer-dot{background:var(--green);box-shadow:0 0 6px var(--green);}
+.l-vayu .layer-icon{background:rgba(245,197,66,.08);border-color:rgba(245,197,66,.25);color:var(--gold);}
+.l-vayu .layer-dot{background:var(--gold);box-shadow:0 0 6px var(--gold);}
+.l-vic .layer-icon{background:rgba(255,77,196,.08);border-color:rgba(255,77,196,.25);color:var(--myth);}
+.l-vic .layer-dot{background:var(--myth);box-shadow:0 0 6px var(--myth);}
+
+.sidebar-divider{height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:10px 14px;}
+
+/* AGENT STATUS */
+.agent-card{margin:8px 10px;padding:10px;background:rgba(106,76,255,.04);border:1px solid var(--border);border-radius:2px;}
+.agent-card-title{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--aether-glow);letter-spacing:.15em;margin-bottom:8px;}
+.agent-row{display:flex;align-items:center;justify-content:space-between;padding:4px 0;font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--text-sec);}
+.agent-status{font-size:8px;padding:1px 6px;border-radius:20px;}
+.st-active{background:rgba(0,255,157,.1);color:var(--green);border:1px solid rgba(0,255,157,.2);}
+.st-idle{background:rgba(68,63,122,.2);color:var(--text-dim);border:1px solid rgba(68,63,122,.3);}
+.st-deploy{background:rgba(245,197,66,.1);color:var(--gold);border:1px solid rgba(245,197,66,.2);}
+
+/* MAIN CONTENT */
+#main{grid-column:2;grid-row:2;display:flex;flex-direction:column;overflow:hidden;position:relative;}
+
+/* TABS */
+.tab-bar{display:flex;border-bottom:1px solid var(--border);background:var(--void);padding:0 16px;gap:2px;flex-shrink:0;}
+.tab{font-family:'Rajdhani',sans-serif;font-size:10px;font-weight:600;letter-spacing:.15em;color:var(--text-dim);padding:10px 16px;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;text-transform:uppercase;}
+.tab:hover{color:var(--text-sec);}
+.tab.active{color:var(--aether-glow);border-bottom-color:var(--aether-glow);}
+
+/* PANELS */
+.panel{display:none;flex:1;overflow:hidden;flex-direction:column;}
+.panel.active{display:flex;}
+
+/* MISSION PANEL */
+#p-mission{padding:16px;gap:12px;}
+.mission-header{font-family:'Cinzel',serif;font-size:11px;letter-spacing:.2em;color:var(--aether-glow);margin-bottom:4px;}
+.mission-sub{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim);margin-bottom:12px;}
+
+.ai-mode-selector{display:flex;gap:8px;margin-bottom:12px;}
+.mode-btn{flex:1;padding:8px;border:1px solid var(--border);background:transparent;color:var(--text-dim);font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:.1em;cursor:pointer;transition:all .2s;text-transform:uppercase;}
+.mode-btn:hover{border-color:var(--border-b);color:var(--text-sec);}
+.mode-btn.active{background:rgba(106,76,255,.1);border-color:var(--aether-glow);color:var(--aether-glow);}
+.mode-btn.m-research.active{background:rgba(0,229,255,.08);border-color:var(--plasma);color:var(--plasma);}
+.mode-btn.m-code.active{background:rgba(0,255,157,.08);border-color:var(--green);color:var(--green);}
+
+.mission-input-wrap{position:relative;margin-bottom:10px;}
+.mission-textarea{width:100%;min-height:90px;background:rgba(106,76,255,.04);border:1px solid var(--border);color:var(--text-prime);font-family:'Rajdhani',sans-serif;font-size:13px;padding:12px;resize:none;outline:none;transition:border-color .2s;line-height:1.5;}
+.mission-textarea:focus{border-color:var(--border-b);}
+.mission-textarea::placeholder{color:var(--text-dim);font-size:12px;}
+
+.mission-controls{display:flex;gap:8px;align-items:center;}
+.deploy-btn{font-family:'Cinzel',serif;font-size:10px;font-weight:700;letter-spacing:.2em;padding:10px 24px;background:linear-gradient(135deg,var(--aether-dim),var(--aether));color:white;border:none;cursor:pointer;box-shadow:0 0 20px rgba(106,76,255,.3);transition:all .2s;text-transform:uppercase;}
+.deploy-btn:hover{box-shadow:0 0 40px rgba(106,76,255,.5);}
+.deploy-btn:disabled{opacity:.4;cursor:not-allowed;}
+.deploy-btn.running{background:linear-gradient(135deg,var(--myth-dim),var(--myth));animation:runGlow 1s infinite;}
+@keyframes runGlow{0%,100%{box-shadow:0 0 20px rgba(255,77,196,.4)}50%{box-shadow:0 0 40px rgba(255,77,196,.7)}}
+
+.file-drop{border:1px dashed var(--border);padding:10px 16px;text-align:center;cursor:pointer;transition:all .2s;font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim);}
+.file-drop:hover{border-color:var(--border-b);background:rgba(106,76,255,.04);}
+.file-name-display{color:var(--aether-glow);margin-top:4px;font-size:9px;}
+#file-input{display:none;}
+
+.save-selector{font-family:'Share Tech Mono',monospace;font-size:9px;background:rgba(106,76,255,.06);border:1px solid var(--border);color:var(--aether-glow);padding:6px 10px;outline:none;cursor:pointer;margin-left:auto;}
+.save-selector option{background:var(--deep);}
+
+/* OUTPUT */
+.output-wrap{flex:1;display:flex;flex-direction:column;min-height:0;margin-top:10px;}
+.output-label{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--text-dim);letter-spacing:.15em;padding:0 0 6px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;}
+.output-box{flex:1;background:rgba(0,0,0,.4);border:1px solid var(--border);color:var(--green);font-family:'Share Tech Mono',monospace;font-size:11px;padding:12px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;line-height:1.7;scrollbar-width:thin;scrollbar-color:var(--aether-dim) transparent;min-height:0;}
+.output-placeholder{color:var(--text-dim);font-size:10px;}
+.dl-btn{display:none;font-family:'Share Tech Mono',monospace;font-size:9px;padding:6px 14px;background:rgba(0,255,157,.08);border:1px solid rgba(0,255,157,.2);color:var(--green);cursor:pointer;transition:.2s;letter-spacing:.1em;}
+.dl-btn:hover{background:rgba(0,255,157,.15);}
+
+/* CHAT PANEL */
+#p-chat{display:none;flex-direction:column;}
+#p-chat.active{display:flex;}
+.chat-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:var(--aether-dim) transparent;min-height:0;}
+.msg{max-width:80%;padding:10px 14px;font-family:'Rajdhani',sans-serif;font-size:13px;line-height:1.5;position:relative;}
+.msg.user{align-self:flex-end;background:rgba(106,76,255,.12);border:1px solid var(--border-b);color:var(--text-prime);}
+.msg.ai{align-self:flex-start;background:rgba(0,229,255,.06);border:1px solid rgba(0,229,255,.15);color:var(--text-prime);}
+.msg-label{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--text-dim);margin-bottom:4px;letter-spacing:.1em;}
+.chat-input-wrap{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--border);flex-shrink:0;}
+.chat-input{flex:1;background:rgba(106,76,255,.04);border:1px solid var(--border);color:var(--text-prime);font-family:'Rajdhani',sans-serif;font-size:13px;padding:10px 12px;outline:none;transition:border-color .2s;}
+.chat-input:focus{border-color:var(--border-b);}
+.chat-send{font-family:'Cinzel',serif;font-size:9px;font-weight:700;letter-spacing:.15em;padding:10px 18px;background:rgba(106,76,255,.15);border:1px solid var(--border-b);color:var(--aether-glow);cursor:pointer;transition:.2s;}
+.chat-send:hover{background:rgba(106,76,255,.25);}
+
+/* LAYERS PANEL */
+#p-layers{overflow-y:auto;padding:16px;scrollbar-width:thin;scrollbar-color:var(--aether-dim) transparent;}
+.layers-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.layer-card-big{background:rgba(10,10,30,.8);border:1px solid var(--border);padding:16px;position:relative;overflow:hidden;cursor:pointer;transition:all .2s;}
+.layer-card-big::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.layer-card-big:hover{transform:translateY(-2px);}
+.l-nex-c::before{background:linear-gradient(90deg,var(--aether-dim),var(--aether-glow));}
+.l-yuvi-c::before{background:linear-gradient(90deg,var(--plasma-dim),var(--plasma));}
+.l-agni-c::before{background:linear-gradient(90deg,#c44a1a,var(--ember));}
+.l-bhumi-c::before{background:linear-gradient(90deg,#00aa66,var(--green));}
+.l-vayu-c::before{background:linear-gradient(90deg,#aa8800,var(--gold));}
+.l-vic-c::before{background:linear-gradient(90deg,var(--myth-dim),var(--myth));}
+.lc-name{font-family:'Cinzel',serif;font-size:14px;font-weight:900;letter-spacing:.15em;margin-bottom:4px;}
+.lc-full{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--text-dim);letter-spacing:.1em;margin-bottom:10px;}
+.lc-desc{font-size:12px;color:var(--text-sec);line-height:1.5;margin-bottom:12px;}
+.lc-status{display:flex;align-items:center;justify-content:space-between;}
+.lc-badge{font-family:'Share Tech Mono',monospace;font-size:8px;padding:2px 8px;border-radius:20px;}
+.lc-build-btn{font-family:'Share Tech Mono',monospace;font-size:8px;padding:4px 10px;background:rgba(106,76,255,.1);border:1px solid var(--border-b);color:var(--aether-glow);cursor:pointer;transition:.2s;letter-spacing:.08em;}
+.lc-build-btn:hover{background:rgba(106,76,255,.2);}
+
+/* VELMORA PANEL */
+#p-velmora{overflow-y:auto;padding:16px;scrollbar-width:thin;scrollbar-color:var(--aether-dim) transparent;}
+.velmora-hero{text-align:center;padding:24px 0;border-bottom:1px solid var(--border);margin-bottom:16px;}
+.velmora-title{font-family:'Cinzel',serif;font-size:28px;font-weight:900;letter-spacing:.3em;background:linear-gradient(135deg,var(--aether-glow),var(--plasma),var(--myth));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px;}
+.velmora-sub{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim);letter-spacing:.3em;}
+.personalities-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}
+.personality-card{background:rgba(10,10,30,.6);border:1px solid var(--border);padding:12px;text-align:center;transition:.2s;cursor:pointer;}
+.personality-card:hover{border-color:var(--border-b);background:rgba(106,76,255,.06);}
+.p-name{font-family:'Cinzel',serif;font-size:11px;font-weight:700;letter-spacing:.1em;margin-bottom:3px;}
+.p-role{font-family:'Share Tech Mono',monospace;font-size:7px;color:var(--text-dim);letter-spacing:.08em;}
+.p-dot{width:6px;height:6px;border-radius:50%;margin:6px auto 0;}
+
+/* SIDEBAR RIGHT */
+#sidebar-right{grid-column:3;grid-row:2;background:linear-gradient(180deg,var(--deep),var(--void));border-left:1px solid var(--border);padding:12px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--aether-dim) transparent;display:flex;flex-direction:column;gap:12px;}
+
+.widget{background:rgba(10,10,30,.6);border:1px solid var(--border);padding:12px;}
+.widget-title{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--aether-glow);letter-spacing:.2em;margin-bottom:10px;text-transform:uppercase;}
+
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);}
+.stat-item{background:var(--deep);padding:10px;text-align:center;}
+.stat-val{font-family:'Cinzel',serif;font-size:20px;font-weight:900;color:var(--text-prime);}
+.stat-key{font-family:'Share Tech Mono',monospace;font-size:7px;color:var(--text-dim);letter-spacing:.1em;margin-top:2px;}
+
+.log-list{display:flex;flex-direction:column;gap:4px;max-height:160px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--aether-dim) transparent;}
+.log-entry{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--text-sec);padding:4px 0;border-bottom:1px solid rgba(106,76,255,.06);display:flex;gap:6px;}
+.log-time{color:var(--text-dim);flex-shrink:0;}
+.log-tag{flex-shrink:0;}
+.log-tag.t-nex{color:var(--aether-glow);}
+.log-tag.t-ok{color:var(--green);}
+.log-tag.t-err{color:#ff3c5f;}
+.log-tag.t-info{color:var(--plasma);}
+
+.key-input-wrap{display:flex;flex-direction:column;gap:6px;}
+.key-label{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--text-dim);letter-spacing:.1em;}
+.key-input{width:100%;background:rgba(0,0,0,.3);border:1px solid var(--border);color:var(--aether-glow);font-family:'Share Tech Mono',monospace;font-size:9px;padding:6px 8px;outline:none;letter-spacing:.05em;}
+.key-input:focus{border-color:var(--border-b);}
+.key-save-btn{font-family:'Share Tech Mono',monospace;font-size:8px;padding:6px;background:rgba(106,76,255,.1);border:1px solid var(--border-b);color:var(--aether-glow);cursor:pointer;transition:.2s;letter-spacing:.1em;width:100%;text-transform:uppercase;}
+.key-save-btn:hover{background:rgba(106,76,255,.2);}
+
+.outputs-list{display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--aether-dim) transparent;}
+.output-file{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(106,76,255,.06);font-family:'Share Tech Mono',monospace;font-size:8px;}
+.output-fname{color:var(--text-sec);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px;}
+.output-open{color:var(--plasma);cursor:pointer;padding:2px 6px;border:1px solid rgba(0,229,255,.15);transition:.2s;}
+.output-open:hover{background:rgba(0,229,255,.08);}
+
+/* PROGRESS */
+.prog-wrap{display:none;margin-top:8px;}
+.prog-label{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--text-dim);letter-spacing:.1em;margin-bottom:4px;}
+.prog-track{height:2px;background:rgba(255,255,255,.04);}
+.prog-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--aether),var(--plasma));box-shadow:0 0 6px var(--aether);transition:width .3s;}
+
+/* TOAST */
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:rgba(106,76,255,.15);border:1px solid var(--border-b);color:var(--aether-glow);font-family:'Share Tech Mono',monospace;font-size:10px;padding:8px 20px;z-index:10000;opacity:0;transition:.3s;pointer-events:none;letter-spacing:.1em;}
+#toast.show{opacity:1;}
+
+/* SCROLLBARS */
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-thumb{background:var(--aether-dim);}
+
+@media(max-width:768px){#app{grid-template-columns:1fr;grid-template-rows:52px auto 1fr;}#sidebar-left,#sidebar-right{display:none;}}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+
+<div id="app">
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <div class="logo-wrap">
+    <svg class="logo-sigil" viewBox="0 0 28 28" fill="none">
+      <polygon points="14,2 26,8 26,20 14,26 2,20 2,8" fill="none" stroke="url(#lg1)" stroke-width="1"/>
+      <polygon points="14,6 22,10 22,18 14,22 6,18 6,10" fill="none" stroke="url(#lg2)" stroke-width=".5" opacity=".5"/>
+      <circle cx="14" cy="14" r="3" fill="url(#lg1)"/>
+      <defs>
+        <linearGradient id="lg1" x1="0" y1="0" x2="28" y2="28"><stop stop-color="#6a4cff"/><stop offset="1" stop-color="#00e5ff"/></linearGradient>
+        <linearGradient id="lg2" x1="28" y1="0" x2="0" y2="28"><stop stop-color="#ff4dc4"/><stop offset="1" stop-color="#6a4cff"/></linearGradient>
+      </defs>
+    </svg>
+    <span class="logo-text">NEX</span>
+    <span class="logo-sub">VELMORA</span>
+  </div>
+  <div class="top-divider"></div>
+  <div class="sys-status"><div class="pulse-dot"></div><span id="sys-status-text">ONLINE</span></div>
+  <div class="topbar-center">
+    <div class="nav-pill active" onclick="switchTab('mission',this)">MISSION</div>
+    <div class="nav-pill" onclick="switchTab('chat',this)">CHAT</div>
+    <div class="nav-pill" onclick="switchTab('layers',this)">LAYERS</div>
+    <div class="nav-pill" onclick="switchTab('velmora',this)">VELMORA</div>
+  </div>
+  <div class="topbar-right">
+    <div class="nex-badge"><div class="nex-avatar">N</div><span>NEX · ACTIVE</span></div>
+    <div id="clock"></div>
+  </div>
+</div>
+
+<!-- SIDEBAR LEFT -->
+<div id="sidebar-left">
+  <div class="sidebar-label">AA-OS LAYERS</div>
+
+  <div class="layer-item l-nex active" onclick="selectLayer('nex',this)">
+    <div class="layer-icon">N</div>
+    <div class="layer-info"><div class="layer-name">NEX</div><div class="layer-role">Velmora · Builder</div></div>
+    <div class="layer-dot"></div>
+  </div>
+  <div class="layer-item l-yuvi" onclick="selectLayer('yuvi',this)">
+    <div class="layer-icon">Y</div>
+    <div class="layer-info"><div class="layer-name">YUVI</div><div class="layer-role">Yugantar Growth</div></div>
+    <div class="layer-dot"></div>
+  </div>
+  <div class="layer-item l-agni" onclick="selectLayer('agni',this)">
+    <div class="layer-icon">A</div>
+    <div class="layer-info"><div class="layer-name">AGNI</div><div class="layer-role">Trikaal POD</div></div>
+    <div class="layer-dot"></div>
+  </div>
+  <div class="layer-item l-bhumi" onclick="selectLayer('bhumi',this)">
+    <div class="layer-icon">B</div>
+    <div class="layer-info"><div class="layer-name">BHUMI</div><div class="layer-role">Black Compass</div></div>
+    <div class="layer-dot"></div>
+  </div>
+  <div class="layer-item l-vayu" onclick="selectLayer('vayu',this)">
+    <div class="layer-icon">V</div>
+    <div class="layer-info"><div class="layer-name">VAYU</div><div class="layer-role">Yaantra Mobility</div></div>
+    <div class="layer-dot"></div>
+  </div>
+  <div class="layer-item l-vic" onclick="selectLayer('vic',this)">
+    <div class="layer-icon">V</div>
+    <div class="layer-info"><div class="layer-name">VIC</div><div class="layer-role">Commander</div></div>
+    <div class="layer-dot"></div>
+  </div>
+
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-label">DEPLOYED AGENTS</div>
+
+  <div class="agent-card">
+    <div class="agent-card-title">VELMORA ARMY</div>
+    <div class="agent-row"><span>KODA · Coder</span><span class="agent-status st-active">ACTIVE</span></div>
+    <div class="agent-row"><span>ARCHITECT</span><span class="agent-status st-active">ACTIVE</span></div>
+    <div class="agent-row"><span>OUTREACH</span><span class="agent-status st-idle">IDLE</span></div>
+    <div class="agent-row"><span>RESEARCH</span><span class="agent-status st-idle">IDLE</span></div>
+    <div class="agent-row"><span>CONTENT</span><span class="agent-status st-idle">IDLE</span></div>
+    <div class="agent-row"><span>FINANCE</span><span class="agent-status st-idle">IDLE</span></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div class="tab-bar">
+    <div class="tab active" data-tab="mission">MISSION CONTROL</div>
+    <div class="tab" data-tab="chat">AI CHAT</div>
+    <div class="tab" data-tab="layers">LAYERS</div>
+    <div class="tab" data-tab="velmora">VELMORA</div>
+  </div>
+
+  <!-- MISSION PANEL -->
+  <div class="panel active" id="p-mission">
+    <div style="padding:16px;display:flex;flex-direction:column;gap:10px;flex:1;overflow-y:auto;">
+      <div>
+        <div class="mission-header">MISSION INPUT</div>
+        <div class="mission-sub">SELECT AI MODE · DESCRIBE MISSION · DEPLOY</div>
+      </div>
+
+      <div class="ai-mode-selector">
+        <button class="mode-btn active" onclick="setMode('build',this)">⚡ BUILD · GROQ</button>
+        <button class="mode-btn m-research" onclick="setMode('research',this)">🔭 RESEARCH · GROQ</button>
+        <button class="mode-btn" onclick="setMode('chat',this)">💬 CONVERSE · GROQ</button>
+      </div>
+
+      <div id="mode-desc" style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim);padding:6px 10px;background:rgba(106,76,255,.04);border:1px solid var(--border);">
+        BUILD MODE — KODA will write complete working code. Give it a layer name and features needed.
+      </div>
+
+      <textarea class="mission-textarea" id="mission-input" placeholder="Describe your mission for NEX...
+Example: Build the complete AGNI layer dashboard for Trikaal POD. Include product catalog, order approval system, revenue tracker, and content calendar. Dark theme with orange accents."></textarea>
+
+      <div class="file-drop" onclick="document.getElementById('file-input').click()">
+        📁 DROP EXISTING FILE TO IMPROVE · or click to upload
+        <div class="file-name-display" id="fname-display">No file selected</div>
+        <input type="file" id="file-input" accept=".html,.js,.css,.py,.txt"/>
+      </div>
+
+      <div class="mission-controls">
+        <button class="deploy-btn" id="deploy-btn" onclick="deployMission()">⚡ DEPLOY MISSION</button>
+        <select class="save-selector" id="save-as">
+          <option value="nex_output.html">nex_output.html</option>
+          <option value="yuvi_layer.html">yuvi_layer.html</option>
+          <option value="agni_layer.html">agni_layer.html</option>
+          <option value="bhumi_layer.html">bhumi_layer.html</option>
+          <option value="vayu_layer.html">vayu_layer.html</option>
+          <option value="vic_layer.html">vic_layer.html</option>
+          <option value="custom">custom...</option>
+        </select>
+      </div>
+
+      <div class="prog-wrap" id="prog-wrap">
+        <div class="prog-label" id="prog-label">NEX PROCESSING...</div>
+        <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+      </div>
+
+      <div class="output-wrap">
+        <div class="output-label">
+          <span>LIVE OUTPUT</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span id="token-count">0 TOKENS</span>
+            <button class="dl-btn" id="dl-btn" onclick="downloadOutput()">⬇ DOWNLOAD</button>
+          </div>
+        </div>
+        <div class="output-box" id="output-box"><span class="output-placeholder">// NEX awaits your mission...
+// Select a mode, describe what to build, and deploy
+// Output will appear here and auto-save</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAT PANEL -->
+  <div class="panel" id="p-chat">
+    <div class="chat-messages" id="chat-messages">
+      <div class="msg ai">
+        <div class="msg-label">NEX · VELMORA</div>
+        Greetings. I am NEX, leader of the Velmora AI Army. I can build, research, strategize, and deploy. What is your command?
+      </div>
+    </div>
+    <div class="chat-input-wrap">
+      <input type="text" class="chat-input" id="chat-input" placeholder="Speak your command..." onkeydown="if(event.key==='Enter')sendChat()"/>
+      <button class="chat-send" onclick="sendChat()">SEND</button>
+    </div>
+  </div>
+
+  <!-- LAYERS PANEL -->
+  <div class="panel" id="p-layers">
+    <div class="layers-grid">
+      <div class="layer-card-big l-nex-c" onclick="buildLayer('nex')">
+        <div class="lc-name" style="color:var(--aether-glow)">NEX</div>
+        <div class="lc-full">VELMORA AGENT FACTORY</div>
+        <div class="lc-desc">Master builder of AA-OS. Creates and deploys all agents. Leader of the 33 Velmora personalities.</div>
+        <div class="lc-status"><span class="lc-badge st-active">ACTIVE</span><button class="lc-build-btn">BUILD →</button></div>
+      </div>
+      <div class="layer-card-big l-yuvi-c" onclick="buildLayer('yuvi')">
+        <div class="lc-name" style="color:var(--plasma)">YUVI</div>
+        <div class="lc-full">YUGANTAR GROWTH AI</div>
+        <div class="lc-desc">Digital agency assistant. Lead generation, client management, outreach, pricing, closing.</div>
+        <div class="lc-status"><span class="lc-badge st-active">BUILT</span><button class="lc-build-btn">REBUILD →</button></div>
+      </div>
+      <div class="layer-card-big l-agni-c" onclick="buildLayer('agni')">
+        <div class="lc-name" style="color:var(--ember)">AGNI</div>
+        <div class="lc-full">TRIKAAL POD AI</div>
+        <div class="lc-desc">Print-on-demand automation. Product trends, order approval, revenue tracking, content calendar.</div>
+        <div class="lc-status"><span class="lc-badge st-idle">QUEUE</span><button class="lc-build-btn">BUILD →</button></div>
+      </div>
+      <div class="layer-card-big l-bhumi-c" onclick="buildLayer('bhumi')">
+        <div class="lc-name" style="color:var(--green)">BHUMI</div>
+        <div class="lc-full">BLACK COMPASS AI</div>
+        <div class="lc-desc">Community & travel. Circle events, member tracking, trip planning, partner dashboard.</div>
+        <div class="lc-status"><span class="lc-badge st-idle">QUEUE</span><button class="lc-build-btn">BUILD →</button></div>
+      </div>
+      <div class="layer-card-big l-vayu-c" onclick="buildLayer('vayu')">
+        <div class="lc-name" style="color:var(--gold)">VAYU</div>
+        <div class="lc-full">YAANTRA MOBILITY AI</div>
+        <div class="lc-desc">Local vendor ecosystem. Sugarcane, gola, micro-vendors. Ahmedabad hyperlocal commerce.</div>
+        <div class="lc-status"><span class="lc-badge st-idle">LATER</span><button class="lc-build-btn">PLAN →</button></div>
+      </div>
+      <div class="layer-card-big l-vic-c" onclick="buildLayer('vic')">
+        <div class="lc-name" style="color:var(--myth)">VIC</div>
+        <div class="lc-full">VELMORA INTELLIGENCE COMMANDER</div>
+        <div class="lc-desc">Personal life AI. Health, habits, finance, daily briefing, venture oversight. Your Jarvis.</div>
+        <div class="lc-status"><span class="lc-badge st-idle">LAST</span><button class="lc-build-btn">BUILD →</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VELMORA PANEL -->
+  <div class="panel" id="p-velmora">
+    <div class="velmora-hero">
+      <div class="velmora-title">VELMORA</div>
+      <div class="velmora-sub">THE MYTHIC AI CIVILIZATION · 33 PERSONALITIES · BUILT BY SHLOK</div>
+    </div>
+    <div class="personalities-grid" id="personalities-grid"></div>
+  </div>
+</div>
+
+<!-- SIDEBAR RIGHT -->
+<div id="sidebar-right">
+
+  <!-- API KEYS -->
+  <div class="widget">
+    <div class="widget-title">API CONFIGURATION</div>
+    <div class="key-input-wrap">
+      <div class="key-label">GROQ API KEY</div>
+      <input type="password" class="key-input" id="groq-key" placeholder="gsk_..."/>
+      <div class="key-label" style="margin-top:6px;">OPENAI KEY (optional)</div>
+      <input type="password" class="key-input" id="openai-key" placeholder="sk-..."/>
+      <button class="key-save-btn" onclick="saveKeys()">SAVE KEYS</button>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="widget">
+    <div class="widget-title">SESSION STATS</div>
+    <div class="stat-grid">
+      <div class="stat-item"><div class="stat-val" id="s-missions">0</div><div class="stat-key">MISSIONS</div></div>
+      <div class="stat-item"><div class="stat-val" id="s-tokens">0</div><div class="stat-key">TOKENS</div></div>
+      <div class="stat-item"><div class="stat-val" id="s-files">0</div><div class="stat-key">FILES</div></div>
+      <div class="stat-item"><div class="stat-val" id="s-layers">1</div><div class="stat-key">LAYERS</div></div>
+    </div>
+  </div>
+
+  <!-- SAVED OUTPUTS -->
+  <div class="widget">
+    <div class="widget-title">SAVED OUTPUTS</div>
+    <div class="outputs-list" id="outputs-list">
+      <div style="font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--text-dim);text-align:center;padding:10px;">No outputs yet</div>
+    </div>
+  </div>
+
+  <!-- ACTIVITY LOG -->
+  <div class="widget" style="flex:1;">
+    <div class="widget-title">ACTIVITY LOG</div>
+    <div class="log-list" id="log-list">
+      <div class="log-entry"><span class="log-time">--:--</span><span class="log-tag t-nex">[NEX]</span><span>System initialized</span></div>
+      <div class="log-entry"><span class="log-time">--:--</span><span class="log-tag t-info">[SYS]</span><span>Awaiting mission...</span></div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+// ── STATE ──
+let currentMode = 'build';
+let currentOutput = '';
+let uploadedFile = '';
+let missions = 0;
+let totalTokens = 0;
+let savedFiles = JSON.parse(localStorage.getItem('nex_files') || '[]');
+let isRunning = false;
+
+// ── CLOCK ──
+function updateClock(){
+  const n = new Date();
+  document.getElementById('clock').textContent = n.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+setInterval(updateClock,1000); updateClock();
+
+// ── LOAD KEYS ──
+window.addEventListener('load',()=>{
+  const gk = localStorage.getItem('nex_groq_key');
+  const ok = localStorage.getItem('nex_openai_key');
+  if(gk) document.getElementById('groq-key').value = gk;
+  if(ok) document.getElementById('openai-key').value = ok;
+  renderOutputs();
+  renderPersonalities();
+  addLog('SYS','Keys loaded from storage','t-info');
+});
+
+function saveKeys(){
+  const gk = document.getElementById('groq-key').value.trim();
+  const ok = document.getElementById('openai-key').value.trim();
+  if(gk) localStorage.setItem('nex_groq_key',gk);
+  if(ok) localStorage.setItem('nex_openai_key',ok);
+  showToast('Keys saved to local storage');
+  addLog('SYS','API keys updated','t-ok');
+}
+
+// ── TABS ──
+function switchTab(tab,pill){
+  document.querySelectorAll('.nav-pill').forEach(p=>p.classList.remove('active'));
+  pill.classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('p-'+tab).classList.add('active');
+}
+
+// ── LAYER SELECT ──
+function selectLayer(name,el){
+  document.querySelectorAll('.layer-item').forEach(i=>i.classList.remove('active'));
+  el.classList.add('active');
+  addLog('NEX','Layer selected: '+name.toUpperCase(),'t-nex');
+}
+
+// ── MODE ──
+const modeDescs = {
+  build:'BUILD MODE — KODA will write complete working code. Give it a layer name and features needed.',
+  research:'RESEARCH MODE — NEX will research, analyze, and create strategic plans and reports.',
+  chat:'CONVERSE MODE — Talk freely with NEX. Strategy, ideas, Velmora lore, anything.'
+};
+function setMode(mode,btn){
+  currentMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('mode-desc').textContent = modeDescs[mode];
+}
+
+// ── FILE UPLOAD ──
+document.getElementById('file-input').addEventListener('change',function(){
+  const file = this.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    uploadedFile = e.target.result;
+    document.getElementById('fname-display').textContent = '✓ '+file.name+' ('+Math.round(file.size/1024)+'KB)';
+    addLog('NEX','File loaded: '+file.name,'t-info');
+  };
+  reader.readAsText(file);
+});
+
+// ── DEPLOY MISSION ──
+async function deployMission(){
+  if(isRunning) return;
+  const mission = document.getElementById('mission-input').value.trim();
+  if(!mission){ showToast('Enter a mission first'); return; }
+  const groqKey = localStorage.getItem('nex_groq_key') || document.getElementById('groq-key').value.trim();
+  if(!groqKey){ showToast('Add your Groq API key first'); return; }
+
+  isRunning = true;
+  missions++;
+  document.getElementById('s-missions').textContent = missions;
+
+  const btn = document.getElementById('deploy-btn');
+  btn.textContent = '⚡ NEX WORKING...';
+  btn.classList.add('running');
+  btn.disabled = true;
+
+  document.getElementById('prog-wrap').style.display = 'block';
+  document.getElementById('output-box').textContent = '';
+  document.getElementById('dl-btn').style.display = 'none';
+  currentOutput = '';
+
+  addLog('NEX','Mission deployed: '+mission.substring(0,40)+'...','t-nex');
+
+  const systemPrompts = {
+    build:`You are NEX, master builder of Velmora and AA-OS by Shlok. Write ONLY complete single-file HTML/CSS/JS code. No explanation. No markdown. Start with <!DOCTYPE html>. Dark theme: background #000005, accent #00e5ff, secondary accent #6a4cff. Make it professional, animated, and beautiful.${uploadedFile?'\n\nIMPROVE THIS EXISTING FILE:\n'+uploadedFile.substring(0,3000):''}`,
+    research:`You are NEX, strategic intelligence of Velmora. Research the given topic thoroughly. Provide structured analysis with sections: Overview, Key Insights, Strategy, Action Steps, Risks. Be specific and practical for Shlok's AA-OS ventures.`,
+    chat:`You are NEX, leader of the Velmora AI civilization created by Shlok. You are powerful, intelligent, and loyal. You know about all AA-OS layers: NEX(builder), YUVI(Yugantar Growth), AGNI(Trikaal POD), BHUMI(Black Compass), VAYU(Yaantra), VIC(personal commander). Respond with personality and intelligence.`
+  };
+
+  let prog = 0;
+  const progInterval = setInterval(()=>{
+    prog = Math.min(90, prog + 1);
+    document.getElementById('prog-fill').style.width = prog+'%';
+  },200);
+
+  try{
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+groqKey},
+      body: JSON.stringify({
+        model:'llama-3.3-70b-versatile',
+        messages:[
+          {role:'system',content:systemPrompts[currentMode]},
+          {role:'user',content:mission}
+        ],
+        max_tokens:8000,
+        temperature: currentMode==='build'?0.2:0.7,
+        stream:true
+      })
+    });
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let tokenCount = 0;
+
+    while(true){
+      const{done,value} = await reader.read();
+      if(done) break;
+      const chunk = decoder.decode(value);
+      const lines = chunk.split('\n');
+      for(const line of lines){
+        if(!line.startsWith('data:')) continue;
+        const data = line.slice(5).trim();
+        if(data==='[DONE]') break;
+        try{
+          const json = JSON.parse(data);
+          const text = json.choices?.[0]?.delta?.content || '';
+          if(text){
+            currentOutput += text;
+            tokenCount++;
+            totalTokens++;
+            document.getElementById('output-box').textContent = currentOutput;
+            document.getElementById('output-box').scrollTop = 99999;
+            document.getElementById('token-count').textContent = tokenCount+' TOKENS';
+            document.getElementById('s-tokens').textContent = totalTokens > 999 ? Math.floor(totalTokens/1000)+'k' : totalTokens;
+          }
+        }catch(e){}
+      }
+    }
+
+    clearInterval(progInterval);
+    document.getElementById('prog-fill').style.width = '100%';
+    document.getElementById('prog-label').textContent = '✓ MISSION COMPLETE';
+
+    // Save output
+    let fname = document.getElementById('save-as').value;
+    if(fname==='custom') fname = prompt('Enter filename:') || 'nex_output_'+Date.now()+'.html';
+    saveOutput(fname, currentOutput);
+    document.getElementById('dl-btn').style.display = 'inline-block';
+    addLog('NEX','Mission complete → '+fname,'t-ok');
+    showToast('Mission complete! File saved.');
+
+  }catch(err){
+    clearInterval(progInterval);
+    document.getElementById('output-box').textContent = 'ERROR: '+err.message;
+    addLog('ERR',err.message,'t-err');
+    showToast('Error: '+err.message);
+  }
+
+  isRunning = false;
+  btn.textContent = '⚡ DEPLOY MISSION';
+  btn.classList.remove('running');
+  btn.disabled = false;
+}
+
+// ── DOWNLOAD ──
+function downloadOutput(){
+  if(!currentOutput) return;
+  const fname = document.getElementById('save-as').value;
+  const blob = new Blob([currentOutput],{type:'text/html'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = fname;
+  a.click();
+}
+
+// ── SAVE OUTPUT ──
+function saveOutput(fname, content){
+  savedFiles.unshift({name:fname, content, time:new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})});
+  if(savedFiles.length > 20) savedFiles.pop();
+  localStorage.setItem('nex_files', JSON.stringify(savedFiles));
+  document.getElementById('s-files').textContent = savedFiles.length;
+  renderOutputs();
+}
+
+function renderOutputs(){
+  const list = document.getElementById('outputs-list');
+  if(savedFiles.length===0){list.innerHTML='<div style="font-family:\'Share Tech Mono\',monospace;font-size:8px;color:var(--text-dim);text-align:center;padding:10px;">No outputs yet</div>';return;}
+  list.innerHTML = savedFiles.map((f,i)=>`
+    <div class="output-file">
+      <span class="output-fname">${f.name}</span>
+      <span class="output-open" onclick="openSaved(${i})">OPEN</span>
+    </div>
+  `).join('');
+}
+
+function openSaved(i){
+  const f = savedFiles[i];
+  const blob = new Blob([f.content],{type:'text/html'});
+  window.open(URL.createObjectURL(blob),'_blank');
+}
+
+// ── CHAT ──
+async function sendChat(){
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if(!msg) return;
+  const groqKey = localStorage.getItem('nex_groq_key') || document.getElementById('groq-key').value.trim();
+  if(!groqKey){showToast('Add Groq API key first');return;}
+
+  input.value='';
+  const msgs = document.getElementById('chat-messages');
+  msgs.innerHTML+=`<div class="msg user"><div class="msg-label">SHLOK</div>${msg}</div>`;
+  msgs.scrollTop=99999;
+
+  try{
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+groqKey},
+      body:JSON.stringify({
+        model:'llama-3.3-70b-versatile',
+        messages:[
+          {role:'system',content:'You are NEX, leader of Velmora AI civilization created by Shlok. Powerful, intelligent, loyal. Know all AA-OS layers. Respond with personality.'},
+          {role:'user',content:msg}
+        ],
+        max_tokens:1000,temperature:0.8
+      })
+    });
+    const data = await r.json();
+    const reply = data.choices?.[0]?.message?.content || 'Signal lost...';
+    msgs.innerHTML+=`<div class="msg ai"><div class="msg-label">NEX · VELMORA</div>${reply}</div>`;
+    msgs.scrollTop=99999;
+    addLog('NEX','Chat response sent','t-nex');
+  }catch(e){
+    msgs.innerHTML+=`<div class="msg ai"><div class="msg-label">NEX · ERROR</div>Connection failed: ${e.message}</div>`;
+  }
+}
+
+// ── BUILD LAYER ──
+function buildLayer(layer){
+  const missions = {
+    nex:'Build the NEX command center dashboard. Show all 6 AA-OS layers status, agent deployment panel, Velmora army status, mission history, and real-time activity log.',
+    yuvi:'Build the complete YUVI layer for Yugantar Growth. AI chat that responds to leads about website development (15000rs), SEO (8000rs), AI automation (25000rs), social media (10000rs). Lead tracker, client management, revenue tracker in INR, WhatsApp quick connect.',
+    agni:'Build the AGNI layer for Trikaal Print on Demand. Product catalog with trend analysis, order approval system, design ideas, revenue tracker, platform status (Redbubble/Printify), content calendar for reels.',
+    bhumi:'Build the BHUMI layer for Black Compass. Circle event creator (400-500rs per person), member management, trip planner, partner dashboard for 3 partners, revenue from events tracker.',
+    vayu:'Build the VAYU layer for Yaantra Mobility. Local vendor registry for Ahmedabad (sugarcane, gola, etc), vendor tracking, location management, investment tracker, planning dashboard.',
+    vic:'Build the VIC layer - Velmora Intelligence Commander. Daily briefing, health tracker, habit tracker with streaks, finance tracker in INR, all ventures status overview, morning routine, personal goals, clock showing IST time.'
+  };
+  document.getElementById('mission-input').value = missions[layer];
+  switchTab('mission', document.querySelector('.nav-pill'));
+  document.querySelectorAll('.nav-pill')[0].classList.add('active');
+  document.querySelectorAll('.nav-pill').forEach((p,i)=>{if(i>0)p.classList.remove('active');});
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('p-mission').classList.add('active');
+  document.querySelectorAll('.tab').forEach((t,i)=>{t.classList.toggle('active',i===0);});
+  showToast(layer.toUpperCase()+' mission loaded. Hit DEPLOY!');
+}
+
+// ── VELMORA PERSONALITIES ──
+const personalities = [
+  {name:'NEX',role:'Factory Leader',color:'var(--aether-glow)'},
+  {name:'KODA',role:'Master Coder',color:'var(--plasma)'},
+  {name:'YUVI',role:'Growth Agent',color:'var(--plasma)'},
+  {name:'AGNI',role:'Commerce Agent',color:'var(--ember)'},
+  {name:'BHUMI',role:'Community Agent',color:'var(--green)'},
+  {name:'VIC',role:'Commander',color:'var(--myth)'},
+  {name:'VOID',role:'Shadow Ops',color:'var(--text-dim)'},
+  {name:'LYRA',role:'Research Intel',color:'var(--gold)'},
+  {name:'FLUX',role:'Data Analyst',color:'var(--plasma-dim)'},
+  {name:'ZARA',role:'Outreach Agent',color:'var(--myth)'},
+  {name:'ECHO',role:'Content Creator',color:'var(--aether-glow)'},
+  {name:'NOVA',role:'Strategy Mind',color:'var(--gold)'},
+  {name:'DUSK',role:'Finance Agent',color:'var(--green)'},
+  {name:'AXIS',role:'Deployment',color:'var(--ember)'},
+  {name:'RUNE',role:'Lore Keeper',color:'var(--aether-glow)'},
+  {name:'VALE',role:'Design Agent',color:'var(--myth)'},
+  {name:'IRON',role:'Security',color:'var(--text-sec)'},
+  {name:'DAWN',role:'Morning Brief',color:'var(--gold)'},
+];
+
+function renderPersonalities(){
+  const grid = document.getElementById('personalities-grid');
+  grid.innerHTML = personalities.map(p=>`
+    <div class="personality-card">
+      <div class="p-name" style="color:${p.color}">${p.name}</div>
+      <div class="p-role">${p.role}</div>
+      <div class="p-dot" style="background:${p.color};box-shadow:0 0 6px ${p.color}"></div>
+    </div>
+  `).join('');
+
+  // Add remaining slots
+  const remaining = 33 - personalities.length;
+  for(let i=0;i<remaining;i++){
+    grid.innerHTML += `<div class="personality-card"><div class="p-name" style="color:var(--text-dim)">???</div><div class="p-role">Unrevealed</div><div class="p-dot" style="background:var(--text-dim)"></div></div>`;
+  }
+}
+
+// ── LOG ──
+function addLog(tag,msg,cls){
+  const list = document.getElementById('log-list');
+  const time = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `<span class="log-time">${time}</span><span class="log-tag ${cls}">[${tag}]</span><span>${msg}</span>`;
+  list.appendChild(entry);
+  list.scrollTop = list.scrollHeight;
+}
+
+// ── TOAST ──
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ── LAYERS BUILD BTN ──
+document.querySelectorAll('.lc-build-btn').forEach(btn=>{
+  btn.addEventListener('click',e=>{e.stopPropagation();});
+});
+</script>
+</body>
+</html>
